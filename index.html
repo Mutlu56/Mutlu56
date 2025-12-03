@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Kasa Kontrol Fişi</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    label { display: block; margin-top: 10px; }
+    input, select { padding: 5px; width: 200px; }
+    table { margin-top: 20px; border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    th { background-color: #f2f2f2; }
+    .toplam { font-weight: bold; background-color: #e6ffe6; }
+    button { margin: 5px; padding: 5px 10px; }
+  </style>
+</head>
+<body>
+  <h2>Kasa Kontrol Programı</h2>
+
+  <form id="fisForm" onsubmit="return false;">
+    <label for="tur">İşlem Türü:</label>
+    <select id="tur" required>
+      <option value="">-- Seçiniz --</option>
+      <option value="gelir">Gelir (Giriş)</option>
+      <option value="gider">Gider (Çıkış)</option>
+    </select>
+
+    <label for="aciklama">Açıklama:</label>
+    <input type="text" id="aciklama" required>
+
+    <label for="tutar">Tutar (₺):</label>
+    <input type="number" id="tutar" step="0.01" min="0.01" required>
+
+    <label for="tarih">Tarih:</label>
+    <input type="date" id="tarih" required>
+
+    <label for="yetkili">Yetkili:</label>
+    <input type="text" id="yetkili" required>
+
+    <button type="button" onclick="kaydet()">Kaydet</button>
+  </form>
+
+  <h3>Fişler</h3>
+  <table id="fisTablosu">
+    <thead>
+      <tr>
+        <th>Tür</th>
+        <th>Açıklama</th>
+        <th>Tutar</th>
+        <th>Tarih</th>
+        <th>Yetkili</th>
+        <th>İmza</th>
+        <th>İşlem</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+    <tfoot>
+      <tr class="toplam">
+        <td colspan="2">Toplam Gelir</td>
+        <td id="topGelir">0.00 ₺</td>
+        <td colspan="4"></td>
+      </tr>
+      <tr class="toplam">
+        <td colspan="2">Toplam Gider</td>
+        <td id="topGider">0.00 ₺</td>
+        <td colspan="4"></td>
+      </tr>
+      <tr class="toplam">
+        <td colspan="2">Kasa Bakiyesi</td>
+        <td id="net">0.00 ₺</td>
+        <td colspan="4"></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <script>
+    let gelir = 0;
+    let gider = 0;
+
+    function kaydet() {
+      const tur = document.getElementById("tur").value;
+      const aciklama = document.getElementById("aciklama").value;
+      const tutar = parseFloat(document.getElementById("tutar").value);
+      const tarih = document.getElementById("tarih").value;
+      const yetkili = document.getElementById("yetkili").value;
+
+      if (!tur || !aciklama || isNaN(tutar) || !tarih || !yetkili) {
+        alert("Lütfen tüm alanları doldurun!");
+        return;
+      }
+
+      const tablo = document.getElementById("fisTablosu").getElementsByTagName("tbody")[0];
+      const yeniSatir = tablo.insertRow();
+      yeniSatir.insertCell(0).innerText = tur === "gelir" ? "Gelir" : "Gider";
+      yeniSatir.insertCell(1).innerText = aciklama;
+      yeniSatir.insertCell(2).innerText = tutar.toFixed(2) + " ₺";
+      yeniSatir.insertCell(3).innerText = tarih;
+      yeniSatir.insertCell(4).innerText = yetkili;
+      yeniSatir.insertCell(5).innerText = ""; // İmza boş bırakılır
+
+      // Sil butonu
+      const islemCell = yeniSatir.insertCell(6);
+      const silBtn = document.createElement("button");
+      silBtn.innerText = "Sil";
+      silBtn.onclick = function() {
+        if (tur === "gelir") gelir -= tutar;
+        else gider -= tutar;
+        tablo.deleteRow(yeniSatir.rowIndex - 1);
+        guncelleToplam();
+      };
+      islemCell.appendChild(silBtn);
+
+      if (tur === "gelir") gelir += tutar;
+      else gider += tutar;
+
+      guncelleToplam();
+      document.getElementById("fisForm").reset();
+
+      // Tarihe göre sıralama
+      siralaTariheGore();
+    }
+
+    function guncelleToplam() {
+      document.getElementById("topGelir").innerText = gelir.toFixed(2) + " ₺";
+      document.getElementById("topGider").innerText = gider.toFixed(2) + " ₺";
+      document.getElementById("net").innerText = (gelir - gider).toFixed(2) + " ₺";
+    }
+
+    function siralaTariheGore() {
+      const tablo = document.getElementById("fisTablosu").getElementsByTagName("tbody")[0];
+      const satirlar = Array.from(tablo.rows);
+
+      satirlar.sort((a, b) => {
+        const tarihA = new Date(a.cells[3].innerText);
+        const tarihB = new Date(b.cells[3].innerText);
+        return tarihA - tarihB;
+      });
+
+      // Yeniden sırala
+      satirlar.forEach(row => tablo.appendChild(row));
+    }
+  </script>
+</body>
+</html>
